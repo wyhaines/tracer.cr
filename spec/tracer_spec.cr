@@ -164,14 +164,16 @@ describe Tracer do
   end
 
   it "has access to an Tuple of actual method names and receiver classes" do
-    Tracer::TRACED_METHODS.size.should eq 23
+    receivers = {TestObj, TestModule, TestStruct, CallCounterProbe}
+    Tracer::TRACED_METHODS.count { |_, receiver| receivers.includes?(receiver) }.should eq 23
     Tracer::TRACED_METHODS.includes?({"a", TestObj}).should be_true
     Tracer::TRACED_METHODS.includes?({"b", TestObj}).should be_true
     Tracer::TRACED_METHODS.includes?({"random", TestStruct}).should be_true
   end
 
-  it "has access to a NamedTuple of Receivers and the methods that have had tracers applied" do
-    Tracer::TRACED_METHODS_BY_RECEIVER.size.should eq 4
+  it "has access to a Hash of receivers and the methods that have had tracers applied" do
+    Tracer::TRACED_METHODS_BY_RECEIVER.has_key?(CallCounterProbe).should be_true
+    Tracer::TRACED_METHODS_BY_RECEIVER.has_key?(TestModule).should be_true
     Tracer::TRACED_METHODS_BY_RECEIVER[TestStruct].includes?("random").should be_true
     Tracer::TRACED_METHODS_BY_RECEIVER[TestObj].includes?("a").should be_true
     Tracer::TRACED_METHODS_BY_RECEIVER[TestObj].includes?("b").should be_true

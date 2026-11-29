@@ -1,18 +1,14 @@
 name: tracer
-version: 0.3.2
+version: 1.0.0
 
 authors:
   - Kirk Haines <wyhaines@gmail.com>
 
-crystal: ">=1.1.1"
+crystal: ">= 1.19.0"
 
 license: "Apache 2.0"
-
-dependencies:
-  csuuid:
-    github: wyhaines/csuuid.cr
 
 development_dependencies:
   ameba:
     github: crystal-ameba/ameba
-    version: ~> 1.4
+    version: ~> 1.7

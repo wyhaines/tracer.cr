@@ -1,7 +1,7 @@
 class TestObj
   include Tracer
 
-  @@log : Hash(Tuple(String, UInt128), Array(Time::Span)) = Hash(Tuple(String, UInt128), Array(Time::Span)).new { |h, k| h[k] = [] of Time::Span }
+  @@log : Hash(Tuple(String, UInt128), Array(Time::Instant)) = Hash(Tuple(String, UInt128), Array(Time::Instant)).new { |hash, key| hash[key] = [] of Time::Instant }
 
   @@trace_tracker : Hash(String, String) = Hash(String, String).new
 
@@ -112,18 +112,18 @@ class TestObj
   add_method_hooks(
     "a"
   ) do
-    start_time = Time.monotonic
+    start_time = Time.instant
     @@log[{__trace_method_identifier__, __trace_method_call_counter__}] << start_time
     begin
       previous_def
     ensure
-      finish_time = Time.monotonic
+      finish_time = Time.instant
       @@log[{__trace_method_identifier__, __trace_method_call_counter__}] << finish_time
     end
   end
 
   def self.flag(method, phase, identifier, counter, caller)
-    @@log[{identifier, counter}] << Time.monotonic
+    @@log[{identifier, counter}] << Time.instant
   end
 
   def flag(method, phase, identifier, counter, caller)
@@ -135,7 +135,7 @@ class TestObj
 
   trace(
     "c",
-    ->{ @@log[{__trace_method_identifier__, __trace_method_call_counter__}] << Time.monotonic }
+    -> { @@log[{__trace_method_identifier__, __trace_method_call_counter__}] << Time.instant }
   )
 
   trace(
@@ -160,7 +160,7 @@ class TestObj
 
   trace(
     "none",
-    ->{ @@trace_tracker["none"] = "" }
+    -> { @@trace_tracker["none"] = "" }
   )
 
   trace("also_none") { @@trace_tracker["also_none"] = "" }

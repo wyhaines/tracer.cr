@@ -1,21 +1,17 @@
 [![Tracer.cr CI](https://github.com/wyhaines/tracer.cr/actions/workflows/ci.yml/badge.svg)](https://github.com/wyhaines/tracer.cr/actions/workflows/ci.yml)
-[![Tracer.cr.cr Build Docs](https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml/badge.svg)](https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml)
+[![Tracer.cr Build Docs](https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml/badge.svg)](https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml)
 
 [![GitHub release](https://img.shields.io/github/release/wyhaines/tracer.cr.svg?style=for-the-badge)](https://github.com/wyhaines/tracer.cr/releases)
 ![GitHub commits since latest release (by SemVer)](https://img.shields.io/github/commits-since/wyhaines/tracer.cr/latest?style=for-the-badge)
 
 # Tracer.cr
 
-Tracer.cr provides a facility for attaching tracing code to methods in Crystal code.
+Tracer.cr attaches hooks to existing Crystal methods at compile time. It wraps
+each matching overload with a new definition that delegates through
+`previous_def`. Use it as a building block for instrumentation, debugging,
+or auditing.
 
-This library is a low level tracing interface. It provides a simple api to use to attach functionality to existing code. It is intended to be a building block for constructing higher level functionality - debugging, performance monitoring, or execution auditing, for example.
-
-It works through a combination of macros, and leveraging the `previous_def` capability to invoke the previously defined version of a method.
-
-The current version nominally works, but it is missing some key features that are on the short term roadmap:
-
-1. Add support for the `Trace` annotation so that tracing can be managed via annotations.
-2. Add support for dynamically disabling trace code. It would be really nifty if we could do object inheritance chain manipulation in Crystal like one can in Ruby, when leveraging `prepend` for this sort of stuff, but Crystal's compiled nature doesn't make it dynamic in that way, so the plan is to enable dynamic disabling of trace code through a lookup table and simple `if` statements. It will have some impact on performance, even when the trace code is disabled, but the impact should be extremely small.
+Requires Crystal 1.19.0 or later. CI checks Crystal 1.19.0 and 1.22.3.
 
 ## Installation
 
@@ -25,96 +21,102 @@ The current version nominally works, but it is missing some key features that ar
    dependencies:
      tracer:
        github: wyhaines/tracer.cr
+       version: ~> 1.0
    ```
 
 2. Run `shards install`
 
 ## Usage
 
+Place `trace` after the method definitions you want to wrap.
+
 ```crystal
 require "tracer"
+
+class Worker
+  def run(job : String)
+    job.upcase
+  end
+
+  trace("run") do
+    puts "#{__trace_method_name__} #{__trace_phase__}: #{job}"
+  end
+end
+
+Worker.new.run("build")
 ```
 
-To use the tracer, require the shard. This will define macros to support all other tracing tasks.
+Use `"run"` for an instance method of the current type, `"self.run"` for a
+class method of the current type, or `"::MyApp::Worker.run"` for a class method
+of a named receiver. The macro wraps matching concrete overloads that have
+already been defined on that receiver.
 
-The main macro that is used to establish tracing functions is `trace`. It takes two required arguments, and one optional argument.
+### Block hooks
 
-`trace(METHOD_NAME, CALLBACK, BLOCK_DEFINITION)`
+The hook body runs with `__trace_phase__` set to `:before`. It runs again
+with `:after` from an `ensure` clause, including when the method raises.
+The body can use the wrapped method's arguments and `self`, as well as
+these locals.
 
-The `METHOD_NAME` should be a `String` that is the name of the method that is being traced. The `CALLBACK` can be either a string specifying a method to call both before and after `METHOD_NAME` is called, or a `Proc` that will be invoked both before and after `METHOD_NAME` is called.
+| Local | Value |
+| --- | --- |
+| `__trace_method_name__` | The unqualified method name as a `String`. |
+| `__trace_method_identifier__` | A `String` containing receiver, method name, and definition coordinates, for example `Worker__run__4X3`. Edits that move a definition can change its identifier. |
+| `__trace_method_receiver__` | The type that declares the wrapped method, such as `Worker`. |
+| `__trace_method_call_counter__` | The prior value of the process-wide atomic `UInt64` counter, exposed to hook code as a `UInt128`. Counted wrappers increment it once per invocation and see the same value in both phases. |
 
-A callback method is expected to take five arguments:
+Use these locals directly in the block body. Proc literals are the form
+that supports callback parameters. Wrappers that use the count share
+`Tracer::METHOD_COUNTER` with named callbacks. Synchronize any shared state
+the hooks modify when traced code can run concurrently.
 
-```crystal
-def callback(caller, method_name, phase, method_identifier, method_counter)
-```
-
-* *method_name*: This will contain the name of the method that is being traced.
-* *phase*: This will contain the phase of the tracing. This will be one of `:before` or `:after`, depending on whether the callback is being invoked before the method being traced, or after it.
-* *method_identifier*: This will contain the identifier of the method being traced. This identifier is a combination of the class/module/struct name, and the line/column of the file where the method definition starts. For example: `TestObject__my_method__11X3`
-* *method_counter*: This contains a monotonically increasing number which is a simple count of methods. Each method that is traced increments this counter by one. The count is an unsigned 128-bit integer.
-* *caller*: This will contain `self`, the object that the method is running in.
-
-A simple example of setting up tracing on a method is:
-
-```crystal
-trace("my_method", "my_callback")
-```
-
-This example will trace the method `my_method` and invoke the callback `my_callback` both before and after the method is called.
-
-Callbacks can also be specified with blocks or Proc 
-```crystal
-trace("my_method", ->() {puts "Doing tracing stuff"})
-```
+To control when the original method runs, call `previous_def` directly in
+the hook. A hook with a manual call runs once with `__trace_phase__` set to
+`:before` and can return the original result or replace it.
 
 ```crystal
-trace("my_method", ->(method_name : String) {puts "Tracing #{method_name}"})
-```
-
-```crystal
-trace("my_method", ->(
-  method_name : String,
-  phase : Symbol
-) {puts "Tracing #{method_name} in phase #{phase}"})
-```
-
-```crystal
-trace("my_method", ->(
-  method_name : String,
-  phase : Symbol,
-  method_identifier : String
-) {puts "Tracing #{method_name} in phase #{phase}; unique method identifier is #{method_identifier}"})
-```
-
-```crystal
-trace("my_method", ->(
-  method_name : String,
-  phase : Symbol,
-  method_identifier : String,
-  method_counter : U128
-) {puts "Tracing #{method_name} in phase #{phase}; unique method identifier is #{method_identifier}; method counter is #{method_counter}"})
-```
-
-```crystal
-trace("my_method", ->(
-  method_name : String,
-  phase : Symbol,
-  method_identifier : String,
-  method_counter : U128,
-  caller : Object
-) {puts "Tracing #{method_name} on #{caller} in phase #{phase}; unique method identifier is #{method_identifier}; method counter is #{method_counter}"}
-```
-
-Tracing also accepts a block syntax:
-
-```crystal
-trace("my_method") do |method_name, phase, method_identifier|
-  EventLogger.log(method_name, phase, method_identifier)
+trace("run") do
+  start = Time.instant
+  begin
+    previous_def
+  ensure
+    puts "run took #{Time.instant - start}"
+  end
 end
 ```
 
-Like the Proc support, the block support works with any number of arguments from zero to five.
+Bare `previous_def` forwards the current arguments and caller block. Use an
+explicit block when replacing it with a different block or passing explicit
+arguments to a yielding method. The optional `block_def:` keyword supplies
+the generated block parameter declaration, for example
+`block_def: "&callback : String -> Nil"`.
+
+### Callback hooks
+
+`trace("run", "my_callback")` calls `my_callback` before and after the
+method. Define the callback with these five arguments in order.
+
+```crystal
+def my_callback(method_name, phase, method_identifier, method_counter, caller)
+  puts "#{method_name} #{phase} (call #{method_counter})"
+end
+```
+
+A Proc literal can request the first zero to five arguments in the same
+order. For example, `trace("run", ->(name : String, phase : Symbol) { puts "#{name} #{phase}" })`
+uses the first two. Callback hooks receive the target string supplied to
+`trace`, including the receiver prefix if one was supplied.
+
+### Lower-level hooks and metadata
+
+`add_method_hooks("run") do ... end` supplies the whole wrapper body. It
+provides the same method locals as the block form of `trace`. The caller
+controls phases and delegation.
+
+`Tracer::TRACED_METHODS` is a tuple of `{method_name, receiver_type}` entries.
+`Tracer::TRACED_METHODS_BY_RECEIVER` is a hash from receiver types to tuples
+of method names. Entries are grouped by receiver and name across overloads.
+When there are no traced methods, both collections are empty.
 
 ## Development
 
