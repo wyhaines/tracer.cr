@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="generator" content="Crystal Docs 1.8.2">
-<meta name="crystal_docs.project_version" content="0.3.1">
+<meta name="generator" content="Crystal Docs 1.21.0">
+<meta name="crystal_docs.project_version" content="1.0.0">
 <meta name="crystal_docs.project_name" content="tracer">
 
 
@@ -14,7 +14,7 @@
 <script type="text/javascript" src="js/doc.js"></script>
 
   <meta name="repository-name" content="tracer">
-  <title>tracer 0.3.1</title>
+  <title>tracer 1.0.0</title>
   <script type="text/javascript">
   CrystalDocs.base_path = "";
   </script>
@@ -23,7 +23,7 @@
 
 <svg class="hidden">
   <symbol id="octicon-link" viewBox="0 0 16 16">
-    <path fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path>
+    <path fill="currentColor" fill-rule="evenodd" d="M4 9h1v1H4c-1.5 0-3-1.69-3-3.5S2.55 3 4 3h4c1.45 0 3 1.69 3 3.5 0 1.41-.91 2.72-2 3.25V8.59c.58-.45 1-1.27 1-2.09C10 5.22 8.98 4 8 4H4c-.98 0-2 1.22-2 2.5S3 9 4 9zm9-3h-1v1h1c1 0 2 1.22 2 2.5S13.98 12 13 12H9c-.98 0-2-1.22-2-2.5 0-.83.42-1.64 1-2.09V6.25c-1.09.53-2 1.84-2 3.25C6 11.31 7.55 13 9 13h4c1.45 0 3-1.69 3-3.5S14.5 6 13 6z"></path>
   </symbol>
 </svg>
 <input type="checkbox" id="sidebar-btn">
@@ -45,7 +45,7 @@
       </h1>
 
       <span class="project-version">
-        0.3.1
+        1.0.0
       </span>
     </div>
   </div>
@@ -80,7 +80,7 @@
 
 <div class="main-content">
 <p><a href="https://github.com/wyhaines/tracer.cr/actions/workflows/ci.yml"><img src="https://github.com/wyhaines/tracer.cr/actions/workflows/ci.yml/badge.svg" alt="Tracer.cr CI" /></a>
-<a href="https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml"><img src="https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml/badge.svg" alt="Tracer.cr.cr Build Docs" /></a></p>
+<a href="https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml"><img src="https://github.com/wyhaines/tracer.cr/actions/workflows/build_docs.yml/badge.svg" alt="Tracer.cr Build Docs" /></a></p>
 <p><a href="https://github.com/wyhaines/tracer.cr/releases"><img src="https://img.shields.io/github/release/wyhaines/tracer.cr.svg?style=for-the-badge" alt="GitHub release" /></a>
 <img src="https://img.shields.io/github/commits-since/wyhaines/tracer.cr/latest?style=for-the-badge" alt="GitHub commits since latest release (by SemVer)" /></p>
 <h1><a id="tracer.cr" class="anchor" href="#tracer.cr">
@@ -88,14 +88,11 @@
     <use href="#octicon-link"/>
   </svg>
 </a>Tracer.cr</h1>
-<p>Tracer.cr provides a facility for attaching tracing code to methods in Crystal code.</p>
-<p>This library is a low level tracing interface. It provides a simple api to use to attach functionality to existing code. It is intended to be a building block for constructing higher level functionality - debugging, performance monitoring, or execution auditing, for example.</p>
-<p>It works through a combination of macros, and leveraging the <code>previous_def</code> capability to invoke the previously defined version of a method.</p>
-<p>The current version nominally works, but it is missing some key features that are on the short term roadmap:</p>
-<ol>
-<li>Add support for the <code><a href="Trace.html">Trace</a></code> annotation so that tracing can be managed via annotations.</li>
-<li>Add support for dynamically disabling trace code. It would be really nifty if we could do object inheritance chain manipulation in Crystal like one can in Ruby, when leveraging <code>prepend</code> for this sort of stuff, but Crystal's compiled nature doesn't make it dynamic in that way, so the plan is to enable dynamic disabling of trace code through a lookup table and simple <code>if</code> statements. It will have some impact on performance, even when the trace code is disabled, but the impact should be extremely small.</li>
-</ol>
+<p>Tracer.cr attaches hooks to existing Crystal methods at compile time. It wraps
+each matching overload with a new definition that delegates through
+<code>previous_def</code>. Use it as a building block for instrumentation, debugging,
+or auditing.</p>
+<p>Requires Crystal 1.19.0 or later. CI checks Crystal 1.19.0 and 1.22.3.</p>
 <h2><a id="installation" class="anchor" href="#installation">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
@@ -106,7 +103,8 @@
 <p>Add the dependency to your <code>shard.yml</code>:</p>
 <pre><code class="language-yaml">dependencies:
   tracer:
-    github: wyhaines/tracer.cr</code></pre>
+    github: wyhaines/tracer.cr
+    version: ~&gt; 1.0</code></pre>
 </li>
 <li>
 <p>Run <code>shards install</code></p>
@@ -117,53 +115,85 @@
     <use href="#octicon-link"/>
   </svg>
 </a>Usage</h2>
-<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;tracer&quot;</span></code></pre>
-<p>To use the tracer, require the shard. This will define macros to support all other tracing tasks.</p>
-<p>The main macro that is used to establish tracing functions is <code><a href="toplevel.html#trace%28method_name%2Ccallback%2Cblock_def%3Dnil%29-macro">trace</a></code>. It takes two required arguments, and one optional argument.</p>
-<p><code><a href="toplevel.html#trace%28method_name%2Ccallback%2Cblock_def%3Dnil%29-macro">trace(METHOD_NAME, CALLBACK, BLOCK_DEFINITION)</a></code></p>
-<p>The <code>METHOD_NAME</code> should be a <code>String</code> that is the name of the method that is being traced. The <code>CALLBACK</code> can be either a string specifying a method to call both before and after <code>METHOD_NAME</code> is called, or a <code>Proc</code> that will be invoked both before and after <code>METHOD_NAME</code> is called.</p>
-<p>A callback method is expected to take five arguments:</p>
-<pre><code class="language-crystal"><span class="k">def</span> <span class="m">callback</span>(caller, method_name, phase, method_identifier, method_counter)</code></pre>
-<ul>
-<li><em>method_name</em>: This will contain the name of the method that is being traced.</li>
-<li><em>phase</em>: This will contain the phase of the tracing. This will be one of <code>:before</code> or <code>:after</code>, depending on whether the callback is being invoked before the method being traced, or after it.</li>
-<li><em>method_identifier</em>: This will contain the identifier of the method being traced. This identifier is a combination of the class/module/struct name, and the line/column of the file where the method definition starts. For example: <code>TestObject__my_method__11X3</code></li>
-<li><em>method_counter</em>: This contains a monotonically increasing number which is a simple count of methods. Each method that is traced increments this counter by one. The count is an unsigned 128-bit integer.</li>
-<li><em>caller</em>: This will contain <code>self</code>, the object that the method is running in.</li>
-</ul>
-<p>A simple example of setting up tracing on a method is:</p>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>, <span class="s">&quot;my_callback&quot;</span>)</code></pre>
-<p>This example will trace the method <code>my_method</code> and invoke the callback <code>my_callback</code> both before and after the method is called.</p>
-<p>Callbacks can also be specified with blocks or Proc</p>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>, <span class="o">-&gt;</span>() {puts <span class="s">&quot;Doing tracing stuff&quot;</span>})</code></pre>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>, <span class="o">-&gt;</span>(method_name : <span class="t">String</span>) {puts <span class="s">&quot;Tracing </span><span class="i">#{</span>method_name<span class="i">}</span><span class="s">&quot;</span>})</code></pre>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>, <span class="o">-&gt;</span>(
-  method_name : <span class="t">String</span>,
-  phase : <span class="t">Symbol</span>
-) {puts <span class="s">&quot;Tracing </span><span class="i">#{</span>method_name<span class="i">}</span><span class="s"> in phase </span><span class="i">#{</span>phase<span class="i">}</span><span class="s">&quot;</span>})</code></pre>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>, <span class="o">-&gt;</span>(
-  method_name : <span class="t">String</span>,
-  phase : <span class="t">Symbol</span>,
-  method_identifier : <span class="t">String</span>
-) {puts <span class="s">&quot;Tracing </span><span class="i">#{</span>method_name<span class="i">}</span><span class="s"> in phase </span><span class="i">#{</span>phase<span class="i">}</span><span class="s">; unique method identifier is </span><span class="i">#{</span>method_identifier<span class="i">}</span><span class="s">&quot;</span>})</code></pre>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>, <span class="o">-&gt;</span>(
-  method_name : <span class="t">String</span>,
-  phase : <span class="t">Symbol</span>,
-  method_identifier : <span class="t">String</span>,
-  method_counter : <span class="t">U128</span>
-) {puts <span class="s">&quot;Tracing </span><span class="i">#{</span>method_name<span class="i">}</span><span class="s"> in phase </span><span class="i">#{</span>phase<span class="i">}</span><span class="s">; unique method identifier is </span><span class="i">#{</span>method_identifier<span class="i">}</span><span class="s">; method counter is </span><span class="i">#{</span>method_counter<span class="i">}</span><span class="s">&quot;</span>})</code></pre>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>, <span class="o">-&gt;</span>(
-  method_name : <span class="t">String</span>,
-  phase : <span class="t">Symbol</span>,
-  method_identifier : <span class="t">String</span>,
-  method_counter : <span class="t">U128</span>,
-  caller : <span class="t">Object</span>
-) {puts <span class="s">&quot;Tracing </span><span class="i">#{</span>method_name<span class="i">}</span><span class="s"> on </span><span class="i">#{</span>caller<span class="i">}</span><span class="s"> in phase </span><span class="i">#{</span>phase<span class="i">}</span><span class="s">; unique method identifier is </span><span class="i">#{</span>method_identifier<span class="i">}</span><span class="s">; method counter is </span><span class="i">#{</span>method_counter<span class="i">}</span><span class="s">&quot;</span>}</code></pre>
-<p>Tracing also accepts a block syntax:</p>
-<pre><code class="language-crystal">trace(<span class="s">&quot;my_method&quot;</span>) <span class="k">do</span> <span class="o">|</span>method_name, phase, method_identifier<span class="o">|</span>
-  <span class="t">EventLogger</span>.log(method_name, phase, method_identifier)
+<p>Place <code><a href="toplevel.html#trace%28method_name%2Ccallback%2Cblock_def%3Dnil%29-macro">trace</a></code> after the method definitions you want to wrap.</p>
+<pre><code class="language-crystal"><span class="k">require</span> <span class="s">&quot;tracer&quot;</span>
+
+<span class="k">class</span> <span class="t">Worker</span>
+  <span class="k">def</span> <span class="m">run</span>(job : <span class="t">String</span>)
+    job.upcase
+  <span class="k">end</span>
+
+  trace(<span class="s">&quot;run&quot;</span>) <span class="k">do</span>
+    puts <span class="s">&quot;</span><span class="i">#{</span>__trace_method_name__<span class="i">}</span><span class="s"> </span><span class="i">#{</span>__trace_phase__<span class="i">}</span><span class="s">: </span><span class="i">#{</span>job<span class="i">}</span><span class="s">&quot;</span>
+  <span class="k">end</span>
+<span class="k">end</span>
+
+<span class="t">Worker</span>.new.run(<span class="s">&quot;build&quot;</span>)</code></pre>
+<p>Use <code>&quot;run&quot;</code> for an instance method of the current type, <code>&quot;self.run&quot;</code> for a
+class method of the current type, or <code>&quot;::MyApp::Worker.run&quot;</code> for a class method
+of a named receiver. The macro wraps matching concrete overloads that have
+already been defined on that receiver.</p>
+<h3><a id="block-hooks" class="anchor" href="#block-hooks">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Block hooks</h3>
+<p>The hook body runs with <code>__trace_phase__</code> set to <code>:before</code>. It runs again
+with <code>:after</code> from an <code>ensure</code> clause, including when the method raises.
+The body can use the wrapped method's arguments and <code>self</code>, as well as
+these locals.</p>
+<p>| Local | Value |
+| --- | --- |
+| <code>__trace_method_name__</code> | The unqualified method name as a <code>String</code>. |
+| <code>__trace_method_identifier__</code> | A <code>String</code> containing receiver, method name, and definition coordinates, for example <code>Worker__run__4X3</code>. Edits that move a definition can change its identifier. |
+| <code>__trace_method_receiver__</code> | The type that declares the wrapped method, such as <code>Worker</code>. |
+| <code>__trace_method_call_counter__</code> | The prior value of the process-wide atomic <code>UInt64</code> counter, exposed to hook code as a <code>UInt128</code>. Counted wrappers increment it once per invocation and see the same value in both phases. |</p>
+<p>Use these locals directly in the block body. Proc literals are the form
+that supports callback parameters. Wrappers that use the count share
+<code><a href="Tracer.html#METHOD_COUNTER">Tracer::METHOD_COUNTER</a></code> with named callbacks. Synchronize any shared state
+the hooks modify when traced code can run concurrently.</p>
+<p>To control when the original method runs, call <code>previous_def</code> directly in
+the hook. A hook with a manual call runs once with <code>__trace_phase__</code> set to
+<code>:before</code> and can return the original result or replace it.</p>
+<pre><code class="language-crystal">trace(<span class="s">&quot;run&quot;</span>) <span class="k">do</span>
+  start <span class="o">=</span> <span class="t">Time</span>.instant
+  <span class="k">begin</span>
+    previous_def
+  <span class="k">ensure</span>
+    puts <span class="s">&quot;run took </span><span class="i">#{</span><span class="t">Time</span>.instant <span class="o">-</span> start<span class="i">}</span><span class="s">&quot;</span>
+  <span class="k">end</span>
 <span class="k">end</span></code></pre>
-<p>Like the Proc support, the block support works with any number of arguments from zero to five.</p>
+<p>Bare <code>previous_def</code> forwards the current arguments and caller block. Use an
+explicit block when replacing it with a different block or passing explicit
+arguments to a yielding method. The optional <code>block_def:</code> keyword supplies
+the generated block parameter declaration, for example
+<code>block_def: &quot;&amp;callback : String -&gt; Nil&quot;</code>.</p>
+<h3><a id="callback-hooks" class="anchor" href="#callback-hooks">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Callback hooks</h3>
+<p><code><a href="toplevel.html#trace%28method_name%2Cblock_def%3Dnil%2C%26block%29-macro">trace(&quot;run&quot;, &quot;my_callback&quot;)</a></code> calls <code>my_callback</code> before and after the
+method. Define the callback with these five arguments in order.</p>
+<pre><code class="language-crystal"><span class="k">def</span> <span class="m">my_callback</span>(method_name, phase, method_identifier, method_counter, caller)
+  puts <span class="s">&quot;</span><span class="i">#{</span>method_name<span class="i">}</span><span class="s"> </span><span class="i">#{</span>phase<span class="i">}</span><span class="s"> (call </span><span class="i">#{</span>method_counter<span class="i">}</span><span class="s">)&quot;</span>
+<span class="k">end</span></code></pre>
+<p>A Proc literal can request the first zero to five arguments in the same
+order. For example, <code><a href="toplevel.html#trace%28method_name%2Ccallback%2Cblock_def%3Dnil%29-macro">trace(&quot;run&quot;, -&gt;(name : String, phase : Symbol) { puts &quot;#{name} #{phase}&quot; })</a></code>
+uses the first two. Callback hooks receive the target string supplied to
+<code><a href="toplevel.html#trace%28method_name%2Ccallback%2Cblock_def%3Dnil%29-macro">trace</a></code>, including the receiver prefix if one was supplied.</p>
+<h3><a id="lower-level-hooks-and-metadata" class="anchor" href="#lower-level-hooks-and-metadata">
+  <svg class="octicon-link" aria-hidden="true">
+    <use href="#octicon-link"/>
+  </svg>
+</a>Lower-level hooks and metadata</h3>
+<p><code>add_method_hooks(&quot;run&quot;) do ... end</code> supplies the whole wrapper body. It
+provides the same method locals as the block form of <code><a href="toplevel.html#trace%28method_name%2Ccallback%2Cblock_def%3Dnil%29-macro">trace</a></code>. The caller
+controls phases and delegation.</p>
+<p><code><a href="Tracer.html#TRACED_METHODS">Tracer::TRACED_METHODS</a></code> is a tuple of <code>{method_name, receiver_type}</code> entries.
+<code><a href="Tracer.html#TRACED_METHODS_BY_RECEIVER">Tracer::TRACED_METHODS_BY_RECEIVER</a></code> is a hash from receiver types to tuples
+of method names. Entries are grouped by receiver and name across overloads.
+When there are no traced methods, both collections are empty.</p>
 <h2><a id="development" class="anchor" href="#development">
   <svg class="octicon-link" aria-hidden="true">
     <use href="#octicon-link"/>
