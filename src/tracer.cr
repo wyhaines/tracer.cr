@@ -1,7 +1,8 @@
 require "./tracer/version"
 
 module Tracer
-  METHOD_COUNTER      = [0_u128]
+  # Shared by every traced method that reads `__trace_method_call_counter__`.
+  METHOD_COUNTER      = Atomic(UInt64).new(0_u64)
   TRACED_METHOD_NAMES = {} of Tuple(String, String) => Bool
 
   macro finished
@@ -141,8 +142,9 @@ macro add_method_hooks(method_name, block_def = nil, &block)
   {{ method.visibility.id == "public" ? "".id : method.visibility.id }} def {{ receiver == @type ? "".id : "#{receiver.id.gsub(/\.class/, "").gsub(/:Module/, "")}.".id }}{{ method.name.id }}{{ !method_args.empty? ? "(".id : "".id }}{{ method_args.join(", ").id }}{{ !method_args.empty? ? ")".id : "".id }}{{ method.return_type.id != "" ? " : #{method.return_type.id}".id : "".id }}
     # {{ receiver.id }}
     __trace_method_receiver__ = {{ trace_method_receiver }}
-    __trace_method_call_counter__ = Tracer::METHOD_COUNTER[0]
-    Tracer::METHOD_COUNTER[0] = Tracer::METHOD_COUNTER[0] &+ 1
+    {% if block.body.stringify.includes?("__trace_method_call_counter__") %}
+    __trace_method_call_counter__ = Tracer::METHOD_COUNTER.add(1_u64).to_u128
+    {% end %}
     {% Tracer::TRACED_METHOD_NAMES[{method_name, trace_method_receiver.id.stringify}] = true %}
     __trace_method_name__ = {{ method_name }}
     __trace_method_identifier__ = {{ trace_method_identifier }}
